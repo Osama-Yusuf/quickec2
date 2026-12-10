@@ -221,6 +221,9 @@ PYTHON_VERSION="${PYTHON_VERSION:-}"
 CREATE_S3="${CREATE_S3}"
 S3_BUCKET_NAME="${S3_BUCKET_NAME:-}"
 EOF
+  if [[ -n "${SSH_CIDR_EXPLICIT:-}" ]]; then
+    echo "SSH_CIDR=\"${SSH_CIDR_EXPLICIT}\"" >> "$file"
+  fi
   log_success "Config saved to ${file}"
 }
 
