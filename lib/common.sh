@@ -150,6 +150,37 @@ load_resources() {
   return 1
 }
 
+# ─── normalize_ports ─────────────────────────────────────────────────────────
+# "022, 80,80" -> "22,80". Dies on anything that isn't a single port 1-65535.
+normalize_ports() {
+  local out="" p ports
+  IFS=',' read -ra ports <<< "$1"
+  for p in "${ports[@]}"; do
+    p="$(echo "$p" | xargs)"
+    if [[ ! "$p" =~ ^[0-9]{1,5}$ ]] || (( 10#$p < 1 || 10#$p > 65535 )); then
+      die "Invalid port '${p}' in '${1}'. Use single ports from 1 to 65535, comma-separated" >&2
+    fi
+    p=$((10#$p))
+    [[ ",${out}," == *",${p},"* ]] || out="${out:+${out},}${p}"
+  done
+  echo "$out"
+}
+
+# ─── resolve_ssh_cidr ────────────────────────────────────────────────────────
+# Keeps SSH_CIDR if set (env or config), else uses this machine's public IP /32.
+# SSH_CIDR_EXPLICIT remembers a user-set value so save_config can replay it.
+resolve_ssh_cidr() {
+  SSH_CIDR_EXPLICIT="${SSH_CIDR:-}"
+  if [[ -z "$SSH_CIDR_EXPLICIT" ]]; then
+    local ip
+    ip="$(curl -fsS --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" || ip=""
+    SSH_CIDR="${ip}/32"
+  fi
+  if [[ ! "$SSH_CIDR" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$ ]]; then
+    die "Couldn't work out where SSH should be allowed from (got '${SSH_CIDR}'). Set SSH_CIDR, e.g. SSH_CIDR=1.2.3.4/32"
+  fi
+}
+
 # ─── load_config ──────────────────────────────────────────────────────────────
 # Source a config file (quickec2.conf)
 load_config() {

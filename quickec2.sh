@@ -492,6 +492,14 @@ else
   fi
 fi
 
+# ─── Check ports + SSH source before anything is created ──────────────────────
+if [[ "$NETWORK_MODE" == "public" && -n "${INBOUND_PORTS:-}" ]]; then
+  INBOUND_PORTS=$(normalize_ports "$INBOUND_PORTS")
+  if [[ ",${INBOUND_PORTS}," == *",22,"* ]]; then
+    resolve_ssh_cidr
+  fi
+fi
+
 # ─── Config summary + cost table ──────────────────────────────────────────────
 print_summary
 print_cost_table "$INSTANCE_TYPE" "$NETWORK_MODE" "$IP_TYPE" "$VOLUME_SIZE" "$VOLUME_TYPE" "$CREATE_S3"

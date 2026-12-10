@@ -125,25 +125,12 @@ create_security_group() {
     log_success "Security group: ${SG_ID} (outbound 80/443 only, no inbound)"
   else
     # Public mode: add user-specified inbound ports
-    local ssh_cidr=""
     if [[ -n "$inbound_ports" ]]; then
       IFS=',' read -ra ports <<< "$inbound_ports"
       for port in "${ports[@]}"; do
-        port="$(echo "$port" | xargs)"
         local cidr="0.0.0.0/0"
         if [[ "$port" == "22" ]]; then
-          if [[ -z "$ssh_cidr" ]]; then
-            ssh_cidr="${SSH_CIDR:-}"
-            if [[ -z "$ssh_cidr" && "$DRY_RUN" == "true" ]]; then
-              ssh_cidr="203.0.113.10/32"
-            elif [[ -z "$ssh_cidr" ]]; then
-              local my_ip
-              my_ip="$(curl -fsS --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" \
-                || die "Couldn't detect your public IP for SSH. Set SSH_CIDR (e.g. SSH_CIDR=1.2.3.4/32)"
-              ssh_cidr="${my_ip}/32"
-            fi
-          fi
-          cidr="$ssh_cidr"
+          cidr="$SSH_CIDR"
         fi
         aws_cmd ec2 authorize-security-group-ingress \
           --group-id "$SG_ID" \
@@ -153,7 +140,7 @@ create_security_group() {
           --region "$region" > /dev/null
       done
     fi
-    log_success "Security group: ${SG_ID} (inbound: ${inbound_ports:-none}${ssh_cidr:+, SSH from ${ssh_cidr}}, all outbound)"
+    log_success "Security group: ${SG_ID} (inbound: ${inbound_ports:-none}${SSH_CIDR:+, SSH from ${SSH_CIDR}}, all outbound)"
   fi
 }
 
