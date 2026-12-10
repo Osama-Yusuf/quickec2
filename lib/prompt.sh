@@ -154,7 +154,9 @@ prompt_ports() {
   local value ports
 
   while true; do
-    read -rp "$(echo -e "${BOLD}${label}${NC} ${DIM}(comma-separated)${NC} [${DIM}${default}${NC}]: ")" value || true
+    if ! read -rp "$(echo -e "${BOLD}${label}${NC} ${DIM}(comma-separated)${NC} [${DIM}${default}${NC}]: ")" value && [[ -z "$value" ]]; then
+      die "No answer for ${label}, stopping" >&2
+    fi
     value="${value:-$default}"
     if ports=$(normalize_ports "$value" 2>/dev/null); then
       echo "$ports"
