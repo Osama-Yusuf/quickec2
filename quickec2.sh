@@ -193,7 +193,8 @@ Deployment flags:
   --volume-type TYPE       gp3, gp2, io1 (default: gp3)
   --software LIST          Comma-separated: docker,git,nodejs,python,nginx,certbot
   --ip-type TYPE           auto or elastic (public only, default: auto)
-  --ports LIST             Inbound ports, comma-separated (public only, default: 22,80,443)
+  --ports LIST             Inbound ports, comma-separated (public only, default: 22,80,443).
+                           Port 22 only opens to your public IP; set SSH_CIDR to change it
   --key-pair OPTION        create, existing, none (public only, default: create)
   --existing-key NAME      Existing key pair name (with --key-pair existing)
   --node-version VER       18, 20, 22 (default: 20)

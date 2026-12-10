@@ -237,6 +237,9 @@ print_summary() {
   if [[ "$NETWORK_MODE" == "public" ]]; then
     echo -e "  IP type:       ${CYAN}${IP_TYPE}${NC}"
     echo -e "  Inbound ports: ${CYAN}${INBOUND_PORTS}${NC}"
+    if [[ -n "${SSH_CIDR:-}" ]]; then
+      echo -e "  SSH from:      ${CYAN}${SSH_CIDR}${NC} (set SSH_CIDR to change)"
+    fi
     echo -e "  Key pair:      ${CYAN}${KEY_PAIR_OPTION}${NC}"
   fi
   echo -e "  Instance type: ${CYAN}${INSTANCE_TYPE}${NC}"
