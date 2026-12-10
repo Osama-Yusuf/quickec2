@@ -173,7 +173,7 @@ resolve_ssh_cidr() {
   SSH_CIDR_EXPLICIT="${SSH_CIDR:-}"
   if [[ -z "$SSH_CIDR_EXPLICIT" ]]; then
     local ip
-    ip="$(curl -fsS --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" || ip=""
+    ip="$(curl -fsS --noproxy '*' --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" || ip=""
     SSH_CIDR="${ip}/32"
     if [[ "$DRY_RUN" == "true" ]] && ! valid_cidr "$SSH_CIDR"; then
       log_warn "Couldn't detect your public IP, the dry run shows an example SSH source" >&2
