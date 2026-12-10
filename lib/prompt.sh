@@ -151,17 +151,19 @@ prompt_confirm() {
 prompt_ports() {
   local label="$1"
   local default="$2"
-  local value
+  local value ports
 
-  read -rp "$(echo -e "${BOLD}${label}${NC} ${DIM}(comma-separated)${NC} [${DIM}${default}${NC}]: ")" value
-  value="${value:-$default}"
-
-  local ports
-  if ! ports=$(normalize_ports "$value" 2>/dev/null); then
-    echo -e "${YELLOW}  Invalid ports, using default: ${default}${NC}" >&2
-    echo "$default"
-    return
-  fi
-
-  echo "$ports"
+  while true; do
+    if ! read -rp "$(echo -e "${BOLD}${label}${NC} ${DIM}(comma-separated)${NC} [${DIM}${default}${NC}]: ")" value && [[ -z "$value" ]]; then
+      die "No answer for ${label}, stopping" >&2
+    fi
+    value="${value:-$default}"
+    if ports=$(normalize_ports "$value" 2>/dev/null); then
+      echo "$ports"
+      return
+    fi
+    printf "%b  Invalid ports '%s'. Use single ports from 1 to 65535, comma-separated%b\n" "$YELLOW" "$value" "$NC" >&2
+    # Piped input can't be re-asked without eating the next prompt's answer
+    [[ -t 0 ]] || die "Invalid ports for ${label}, stopping" >&2
+  done
 }
