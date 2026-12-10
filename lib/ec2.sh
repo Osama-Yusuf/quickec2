@@ -250,7 +250,7 @@ launch_instance() {
     --security-group-ids "$sg_id"
     --iam-instance-profile "Name=${profile_name}"
     --block-device-mappings "$block_device"
-    --metadata-options "HttpTokens=required,HttpPutResponseHopLimit=2"
+    --metadata-options "HttpTokens=required"
     --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${project}-ec2},{Key=CreatedBy,Value=quickec2},{Key=CreatedAt,Value=$(date -u +%Y-%m-%dT%H:%M:%SZ)}]"
     --region "$region"
     --query 'Instances[0].InstanceId'
