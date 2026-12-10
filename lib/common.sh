@@ -176,9 +176,20 @@ resolve_ssh_cidr() {
     ip="$(curl -fsS --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" || ip=""
     SSH_CIDR="${ip}/32"
   fi
-  if [[ ! "$SSH_CIDR" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$ ]]; then
+  if ! valid_cidr "$SSH_CIDR"; then
     die "Couldn't work out where SSH should be allowed from (got '${SSH_CIDR}'). Set SSH_CIDR, e.g. SSH_CIDR=1.2.3.4/32"
   fi
+}
+
+# ─── valid_cidr ──────────────────────────────────────────────────────────────
+# IPv4 CIDR with octets 0-255 and a prefix of 0-32.
+valid_cidr() {
+  [[ "$1" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})/([0-9]{1,2})$ ]] || return 1
+  local i
+  for i in 1 2 3 4; do
+    (( 10#${BASH_REMATCH[$i]} <= 255 )) || return 1
+  done
+  (( 10#${BASH_REMATCH[5]} <= 32 ))
 }
 
 # ─── load_config ──────────────────────────────────────────────────────────────
