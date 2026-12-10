@@ -163,5 +163,7 @@ prompt_ports() {
       return
     fi
     echo -e "${YELLOW}  Invalid ports '${value}'. Use single ports from 1 to 65535, comma-separated${NC}" >&2
+    # Piped input can't be re-asked without eating the next prompt's answer
+    [[ -t 0 ]] || die "Invalid ports for ${label}, stopping" >&2
   done
 }
