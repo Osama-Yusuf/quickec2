@@ -494,6 +494,9 @@ else
 fi
 
 # ─── Check ports + SSH source before anything is created ──────────────────────
+if [[ "$NETWORK_MODE" != "public" && "$NETWORK_MODE" != "private" ]]; then
+  die "Unknown network mode '${NETWORK_MODE}'. Use public or private"
+fi
 if [[ "$NETWORK_MODE" == "public" && -n "${INBOUND_PORTS:-}" ]]; then
   INBOUND_PORTS=$(normalize_ports "$INBOUND_PORTS")
   if [[ ",${INBOUND_PORTS}," == *",22,"* ]]; then
