@@ -175,6 +175,10 @@ resolve_ssh_cidr() {
     local ip
     ip="$(curl -fsS --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" || ip=""
     SSH_CIDR="${ip}/32"
+    if [[ "$DRY_RUN" == "true" ]] && ! valid_cidr "$SSH_CIDR"; then
+      log_warn "Couldn't detect your public IP, the dry run shows an example SSH source" >&2
+      SSH_CIDR="203.0.113.10/32"
+    fi
   fi
   if ! valid_cidr "$SSH_CIDR"; then
     die "Couldn't work out where SSH should be allowed from (got '${SSH_CIDR}'). Set SSH_CIDR, e.g. SSH_CIDR=1.2.3.4/32"
