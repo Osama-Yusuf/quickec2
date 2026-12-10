@@ -499,9 +499,11 @@ if [[ "$NETWORK_MODE" != "public" && "$NETWORK_MODE" != "private" ]]; then
 fi
 if [[ "$NETWORK_MODE" == "public" && -n "${INBOUND_PORTS:-}" ]]; then
   INBOUND_PORTS=$(normalize_ports "$INBOUND_PORTS")
-  if [[ ",${INBOUND_PORTS}," == *",22,"* ]]; then
-    resolve_ssh_cidr
-  fi
+fi
+if [[ "$NETWORK_MODE" == "public" && ",${INBOUND_PORTS:-}," == *",22,"* ]]; then
+  resolve_ssh_cidr
+else
+  SSH_CIDR=""
 fi
 
 # ─── Config summary + cost table ──────────────────────────────────────────────
