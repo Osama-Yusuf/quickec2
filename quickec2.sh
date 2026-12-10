@@ -487,7 +487,7 @@ else
   # 15. Bucket name (if yes)
   S3_BUCKET_NAME=""
   if [[ "$CREATE_S3" == "yes" ]]; then
-    local default_bucket="${PROJECT_NAME}-${AWS_ACCOUNT_ID:-000000000000}"
+    default_bucket="${PROJECT_NAME}-${AWS_ACCOUNT_ID:-000000000000}"
     S3_BUCKET_NAME=$(prompt_input "Bucket name" "$default_bucket")
   fi
 fi
