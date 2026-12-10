@@ -151,17 +151,15 @@ prompt_confirm() {
 prompt_ports() {
   local label="$1"
   local default="$2"
-  local value
+  local value ports
 
-  read -rp "$(echo -e "${BOLD}${label}${NC} ${DIM}(comma-separated)${NC} [${DIM}${default}${NC}]: ")" value
-  value="${value:-$default}"
-
-  local ports
-  if ! ports=$(normalize_ports "$value" 2>/dev/null); then
-    echo -e "${YELLOW}  Invalid ports, using default: ${default}${NC}" >&2
-    echo "$default"
-    return
-  fi
-
-  echo "$ports"
+  while true; do
+    read -rp "$(echo -e "${BOLD}${label}${NC} ${DIM}(comma-separated)${NC} [${DIM}${default}${NC}]: ")" value || true
+    value="${value:-$default}"
+    if ports=$(normalize_ports "$value" 2>/dev/null); then
+      echo "$ports"
+      return
+    fi
+    echo -e "${YELLOW}  Invalid ports '${value}'. Use single ports from 1 to 65535, comma-separated${NC}" >&2
+  done
 }
