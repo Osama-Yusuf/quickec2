@@ -377,7 +377,9 @@ fi
 # ─── Configuration (config file > CLI flags > interactive prompts) ────────────
 if [[ -n "$CONFIG_INPUT" ]]; then
   log_step "Loading config from ${CONFIG_INPUT}"
+  env_ssh_cidr="${SSH_CIDR:-}"
   load_config "$CONFIG_INPUT"
+  SSH_CIDR="${env_ssh_cidr:-${SSH_CIDR:-}}"
 elif [[ "$NON_INTERACTIVE" == "true" ]]; then
   log_step "Configuration (non-interactive)"
 
