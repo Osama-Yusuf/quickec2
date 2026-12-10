@@ -92,6 +92,7 @@ ssh -i quickec2-key.pem ec2-user@1.2.3.4
 - **SSM > SSH** — private mode with SSM doesn't need open ports, key management, or a public IP. Use it unless you specifically need SSH
 - **Run scripts on the instance** — use `aws ssm send-command` to run commands remotely without opening an interactive session
 - **Any instance type works** — `--type` accepts any valid EC2 instance type (not just the t3 family in the interactive menu)
+- **Secure by default**: every instance gets IMDSv2 only and an encrypted root volume
 - **Cleanup is idempotent** — `./cleanup.sh` reads `resources.env` and deletes everything in the right order. Safe to run multiple times
 
 ## CLI Flags
@@ -165,6 +166,7 @@ When no deployment flags are passed, you get guided prompts:
 ### Public
 - EC2 in public subnet with auto or elastic IP
 - User-specified inbound ports (default: 22, 80, 443)
+- SSH (port 22) only from your current public IP. Set `SSH_CIDR` to allow a different range
 - SSH and/or SSM connections
 - No NAT Gateway cost
 

@@ -115,29 +115,45 @@ create_security_group() {
     aws_cmd ec2 revoke-security-group-egress \
       --group-id "$SG_ID" \
       --ip-permissions '[{"IpProtocol":"-1","FromPort":-1,"ToPort":-1,"IpRanges":[{"CidrIp":"0.0.0.0/0"}]}]' \
-      --region "$region" > /dev/null 2>&1 || true
+      --region "$region" > /dev/null
 
     aws_cmd ec2 authorize-security-group-egress \
       --group-id "$SG_ID" \
       --ip-permissions \
         '[{"IpProtocol":"tcp","FromPort":443,"ToPort":443,"IpRanges":[{"CidrIp":"0.0.0.0/0","Description":"HTTPS outbound"}]},{"IpProtocol":"tcp","FromPort":80,"ToPort":80,"IpRanges":[{"CidrIp":"0.0.0.0/0","Description":"HTTP outbound"}]}]' \
-      --region "$region" > /dev/null 2>&1 || true
+      --region "$region" > /dev/null
     log_success "Security group: ${SG_ID} (outbound 80/443 only, no inbound)"
   else
     # Public mode: add user-specified inbound ports
+    local ssh_cidr=""
     if [[ -n "$inbound_ports" ]]; then
       IFS=',' read -ra ports <<< "$inbound_ports"
       for port in "${ports[@]}"; do
         port="$(echo "$port" | xargs)"
+        local cidr="0.0.0.0/0"
+        if [[ "$port" == "22" ]]; then
+          if [[ -z "$ssh_cidr" ]]; then
+            ssh_cidr="${SSH_CIDR:-}"
+            if [[ -z "$ssh_cidr" && "$DRY_RUN" == "true" ]]; then
+              ssh_cidr="203.0.113.10/32"
+            elif [[ -z "$ssh_cidr" ]]; then
+              local my_ip
+              my_ip="$(curl -fsS --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" \
+                || die "Couldn't detect your public IP for SSH. Set SSH_CIDR (e.g. SSH_CIDR=1.2.3.4/32)"
+              ssh_cidr="${my_ip}/32"
+            fi
+          fi
+          cidr="$ssh_cidr"
+        fi
         aws_cmd ec2 authorize-security-group-ingress \
           --group-id "$SG_ID" \
           --protocol tcp \
           --port "$port" \
-          --cidr "0.0.0.0/0" \
-          --region "$region" > /dev/null 2>&1 || true
+          --cidr "$cidr" \
+          --region "$region" > /dev/null
       done
     fi
-    log_success "Security group: ${SG_ID} (inbound: ${inbound_ports:-none}, all outbound)"
+    log_success "Security group: ${SG_ID} (inbound: ${inbound_ports:-none}${ssh_cidr:+, SSH from ${ssh_cidr}}, all outbound)"
   fi
 }
 
@@ -237,7 +253,7 @@ launch_instance() {
   root_device=$(get_root_device)
 
   local block_device
-  block_device="[{\"DeviceName\":\"${root_device}\",\"Ebs\":{\"VolumeSize\":${volume_size},\"VolumeType\":\"${volume_type}\"}}]"
+  block_device="[{\"DeviceName\":\"${root_device}\",\"Ebs\":{\"VolumeSize\":${volume_size},\"VolumeType\":\"${volume_type}\",\"Encrypted\":true}}]"
 
   local cmd_args=(
     ec2 run-instances
@@ -247,6 +263,7 @@ launch_instance() {
     --security-group-ids "$sg_id"
     --iam-instance-profile "Name=${profile_name}"
     --block-device-mappings "$block_device"
+    --metadata-options "HttpTokens=required,HttpEndpoint=enabled,HttpPutResponseHopLimit=2"
     --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${project}-ec2},{Key=CreatedBy,Value=quickec2},{Key=CreatedAt,Value=$(date -u +%Y-%m-%dT%H:%M:%SZ)}]"
     --region "$region"
     --query 'Instances[0].InstanceId'
