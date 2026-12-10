@@ -91,7 +91,7 @@ ssh -i quickec2-key.pem ec2-user@1.2.3.4
 - **Dry run first** — `--dry-run` with your flags shows the cost estimate and every AWS command that would run, without creating anything
 - **SSM > SSH** — private mode with SSM doesn't need open ports, key management, or a public IP. Use it unless you specifically need SSH
 - **Run scripts on the instance** — use `aws ssm send-command` to run commands remotely without opening an interactive session
-- **Any current-generation instance type works** — `--type` accepts any EC2 instance type that supports encrypted EBS (not just the t3 family in the interactive menu)
+- **Any instance type works** — `--type` accepts any valid EC2 instance type (not just the t3 family in the interactive menu)
 - **Secure by default**: every instance gets IMDSv2 only and an encrypted root volume
 - **Cleanup is idempotent** — `./cleanup.sh` reads `resources.env` and deletes everything in the right order. Safe to run multiple times
 
