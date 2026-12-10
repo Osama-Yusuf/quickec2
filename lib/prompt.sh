@@ -156,12 +156,12 @@ prompt_ports() {
   read -rp "$(echo -e "${BOLD}${label}${NC} ${DIM}(comma-separated)${NC} [${DIM}${default}${NC}]: ")" value
   value="${value:-$default}"
 
-  # Validate: only digits and commas
-  if [[ ! "$value" =~ ^[0-9,]+$ ]]; then
+  local ports
+  if ! ports=$(normalize_ports "$value" 2>/dev/null); then
     echo -e "${YELLOW}  Invalid ports, using default: ${default}${NC}" >&2
     echo "$default"
     return
   fi
 
-  echo "$value"
+  echo "$ports"
 }

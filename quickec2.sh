@@ -193,7 +193,8 @@ Deployment flags:
   --volume-type TYPE       gp3, gp2, io1 (default: gp3)
   --software LIST          Comma-separated: docker,git,nodejs,python,nginx,certbot
   --ip-type TYPE           auto or elastic (public only, default: auto)
-  --ports LIST             Inbound ports, comma-separated (public only, default: 22,80,443)
+  --ports LIST             Inbound ports, comma-separated (public only, default: 22,80,443).
+                           Port 22 only opens to your public IP; set SSH_CIDR to change it
   --key-pair OPTION        create, existing, none (public only, default: create)
   --existing-key NAME      Existing key pair name (with --key-pair existing)
   --node-version VER       18, 20, 22 (default: 20)
@@ -376,7 +377,9 @@ fi
 # ─── Configuration (config file > CLI flags > interactive prompts) ────────────
 if [[ -n "$CONFIG_INPUT" ]]; then
   log_step "Loading config from ${CONFIG_INPUT}"
+  env_ssh_cidr="${SSH_CIDR:-}"
   load_config "$CONFIG_INPUT"
+  SSH_CIDR="${env_ssh_cidr:-${SSH_CIDR:-}}"
 elif [[ "$NON_INTERACTIVE" == "true" ]]; then
   log_step "Configuration (non-interactive)"
 
@@ -487,9 +490,22 @@ else
   # 15. Bucket name (if yes)
   S3_BUCKET_NAME=""
   if [[ "$CREATE_S3" == "yes" ]]; then
-    local default_bucket="${PROJECT_NAME}-${AWS_ACCOUNT_ID:-000000000000}"
+    default_bucket="${PROJECT_NAME}-${AWS_ACCOUNT_ID:-000000000000}"
     S3_BUCKET_NAME=$(prompt_input "Bucket name" "$default_bucket")
   fi
+fi
+
+# ─── Check ports + SSH source before anything is created ──────────────────────
+if [[ "$NETWORK_MODE" != "public" && "$NETWORK_MODE" != "private" ]]; then
+  die "Unknown network mode '${NETWORK_MODE}'. Use public or private"
+fi
+if [[ "$NETWORK_MODE" == "public" && -n "${INBOUND_PORTS:-}" ]]; then
+  INBOUND_PORTS=$(normalize_ports "$INBOUND_PORTS")
+fi
+if [[ "$NETWORK_MODE" == "public" && ",${INBOUND_PORTS:-}," == *",22,"* ]]; then
+  resolve_ssh_cidr
+else
+  SSH_CIDR=""
 fi
 
 # ─── Config summary + cost table ──────────────────────────────────────────────

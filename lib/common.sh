@@ -150,6 +150,52 @@ load_resources() {
   return 1
 }
 
+# ─── normalize_ports ─────────────────────────────────────────────────────────
+# "022, 80,80" -> "22,80". Dies on anything that isn't a single port 1-65535.
+normalize_ports() {
+  local out="" p ports
+  IFS=',' read -ra ports <<< "$1"
+  for p in "${ports[@]}"; do
+    p="$(echo "$p" | xargs)"
+    if [[ ! "$p" =~ ^[0-9]{1,5}$ ]] || (( 10#$p < 1 || 10#$p > 65535 )); then
+      die "Invalid port '${p}' in '${1}'. Use single ports from 1 to 65535, comma-separated" >&2
+    fi
+    p=$((10#$p))
+    [[ ",${out}," == *",${p},"* ]] || out="${out:+${out},}${p}"
+  done
+  echo "$out"
+}
+
+# ─── resolve_ssh_cidr ────────────────────────────────────────────────────────
+# Keeps SSH_CIDR if set (env or config), else uses this machine's public IP /32.
+# SSH_CIDR_EXPLICIT remembers a user-set value so save_config can replay it.
+resolve_ssh_cidr() {
+  SSH_CIDR_EXPLICIT="${SSH_CIDR:-}"
+  if [[ -z "$SSH_CIDR_EXPLICIT" ]]; then
+    local ip
+    ip="$(curl -fsS --noproxy '*' --max-time 5 https://checkip.amazonaws.com | tr -d '[:space:]')" || ip=""
+    SSH_CIDR="${ip}/32"
+    if [[ "$DRY_RUN" == "true" ]] && ! valid_cidr "$SSH_CIDR"; then
+      log_warn "Couldn't detect your public IP, the dry run shows an example SSH source" >&2
+      SSH_CIDR="203.0.113.10/32"
+    fi
+  fi
+  if ! valid_cidr "$SSH_CIDR"; then
+    die "Couldn't work out where SSH should be allowed from (got '${SSH_CIDR}'). Set SSH_CIDR, e.g. SSH_CIDR=1.2.3.4/32"
+  fi
+}
+
+# ─── valid_cidr ──────────────────────────────────────────────────────────────
+# IPv4 CIDR with octets 0-255 and a prefix of 0-32.
+valid_cidr() {
+  [[ "$1" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})/([0-9]{1,2})$ ]] || return 1
+  local i
+  for i in 1 2 3 4; do
+    (( 10#${BASH_REMATCH[$i]} <= 255 )) || return 1
+  done
+  (( 10#${BASH_REMATCH[5]} <= 32 ))
+}
+
 # ─── load_config ──────────────────────────────────────────────────────────────
 # Source a config file (quickec2.conf)
 load_config() {
@@ -190,6 +236,9 @@ PYTHON_VERSION="${PYTHON_VERSION:-}"
 CREATE_S3="${CREATE_S3}"
 S3_BUCKET_NAME="${S3_BUCKET_NAME:-}"
 EOF
+  if [[ -n "${SSH_CIDR_EXPLICIT:-}" ]]; then
+    echo "SSH_CIDR=\"${SSH_CIDR_EXPLICIT}\"" >> "$file"
+  fi
   log_success "Config saved to ${file}"
 }
 
@@ -203,6 +252,9 @@ print_summary() {
   if [[ "$NETWORK_MODE" == "public" ]]; then
     echo -e "  IP type:       ${CYAN}${IP_TYPE}${NC}"
     echo -e "  Inbound ports: ${CYAN}${INBOUND_PORTS}${NC}"
+    if [[ -n "${SSH_CIDR:-}" ]]; then
+      echo -e "  SSH from:      ${CYAN}${SSH_CIDR}${NC} (set SSH_CIDR to change)"
+    fi
     echo -e "  Key pair:      ${CYAN}${KEY_PAIR_OPTION}${NC}"
   fi
   echo -e "  Instance type: ${CYAN}${INSTANCE_TYPE}${NC}"
